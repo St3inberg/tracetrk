@@ -8,7 +8,7 @@ from datetime import datetime
 import speedtest
 from rich.console import Console
 
-from . import patch, procnet
+from . import patch, picker, procnet
 from .connection import detect_connection
 from .history import save_history, show_history
 from .modes import GamingMode, SurfingMode, TrafficMode
@@ -51,7 +51,8 @@ def main():
     parser.add_argument("--port", type=int, default=443, help="gaming mode: TCP port to probe (default 443)")
     parser.add_argument("--interval", type=float, default=1.0, help="gaming mode: seconds between probes")
     parser.add_argument("--program", action="append", metavar="NAME",
-                        help="traffic mode: process name to watch, e.g. steam (repeatable, or comma-separated)")
+                        help="traffic mode: process name to watch, e.g. steam (repeatable, or comma-separated). "
+                             "omit to pick interactively from currently-connected programs")
     parser.add_argument("--list-programs", action="store_true",
                         help="traffic mode: list processes with active connections, then exit")
     args = parser.parse_args()
@@ -82,9 +83,14 @@ def main():
 
         programs = [name.strip() for group in (args.program or []) for name in group.split(",") if name.strip()]
         if not programs:
-            console.print("[red]traffic mode needs at least one --program NAME "
-                           "(try --list-programs to see what's active)[/]")
-            sys.exit(1)
+            available = procnet.running_programs()
+            if not available:
+                console.print("[red]no active connections found to pick from — is anything running?[/]")
+                sys.exit(1)
+            programs = picker.pick_programs(available)
+            if not programs:
+                console.print("[dim]cancelled[/]")
+                return
         TrafficMode(console, programs, save=not args.no_save).run()
         return
 
