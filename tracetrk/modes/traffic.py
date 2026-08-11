@@ -16,7 +16,7 @@ from rich.live import Live
 from rich.table import Table
 from rich.text import Text
 
-from .. import procnet
+from .. import lookup, procnet
 from ..display import sparkline
 from ..probe import icmp_ping, ping_rating, tcp_ping
 from .base import Mode
@@ -80,6 +80,17 @@ class _UdpEndpoint(_Endpoint):
 _ENDPOINT_TYPES = {"tcp": _TcpEndpoint, "udp": _UdpEndpoint}
 
 
+def _location_text(geo):
+    if not geo:
+        return "…"
+    if geo.get("org") == "LAN":
+        return "LAN"
+    city, country = geo.get("city"), geo.get("country")
+    if city and country:
+        return f"{city}, {country}"
+    return country or city or "-"
+
+
 class TrafficMode(Mode):
     name = "traffic"
     subtitle = "traffic mode"
@@ -101,6 +112,7 @@ class TrafficMode(Mode):
                 self.endpoints[key] = ep
             ep.process = c.process
             ep.last_seen = time.perf_counter()
+        lookup.resolve([ep.ip for ep in self.endpoints.values()])
 
     def _probe(self):
         self._last_probe = time.perf_counter()
@@ -123,9 +135,15 @@ class TrafficMode(Mode):
             body = Text(f"watching for connections from: {', '.join(self.programs)}…", style="dim")
         else:
             table = Table.grid(padding=(0, 2))
-            for _ in range(5):
-                table.add_column()
-            table.add_row(*(Text(h, style="bold grey70") for h in ("process", "proto", "remote", "latency", "loss")))
+            table.add_column()
+            table.add_column()
+            table.add_column()
+            table.add_column(max_width=28, overflow="ellipsis")
+            table.add_column(max_width=28, overflow="ellipsis")
+            table.add_column()
+            table.add_column()
+            headers = ("process", "proto", "remote", "host", "location", "latency", "loss")
+            table.add_row(*(Text(h, style="bold grey70") for h in headers))
             for ep in sorted(self.endpoints.values(), key=lambda e: (e.process, e.ip)):
                 if ep.samples:
                     current = ep.samples[-1]
@@ -134,9 +152,12 @@ class TrafficMode(Mode):
                 else:
                     latency = Text("…", style="dim")
                 loss_color = "green" if ep.loss_pct == 0 else ("yellow" if ep.loss_pct < 2 else "red")
+                geo = lookup.get(ep.ip)
+                host = Text(geo["hostname"], style="dim") if geo and geo.get("hostname") else Text("…", style="dim")
+                location = Text(_location_text(geo), style="dim")
                 table.add_row(
                     Text(ep.process), Text(ep.proto), Text(f"{ep.ip}:{ep.port}", style="dim"),
-                    latency, Text(f"{ep.loss_pct:.0f}%", style=loss_color),
+                    host, location, latency, Text(f"{ep.loss_pct:.0f}%", style=loss_color),
                 )
             body = table
 
@@ -161,8 +182,12 @@ class TrafficMode(Mode):
         self.console.print()
         for ep in sorted(self.endpoints.values(), key=lambda e: (e.process, e.ip)):
             avg_text = f"{ep.avg_ms:.0f} ms" if ep.avg_ms is not None else "n/a"
+            geo = lookup.get(ep.ip)
+            where = geo.get("hostname") if geo and geo.get("hostname") else None
+            where = f"{where}  ·  {_location_text(geo)}" if where else _location_text(geo)
             self.console.print(
-                f"[bold]{ep.process}[/] {ep.proto} {ep.ip}:{ep.port}  avg {avg_text}  loss {ep.loss_pct:.0f}%"
+                f"[bold]{ep.process}[/] {ep.proto} {ep.ip}:{ep.port}  avg {avg_text}  "
+                f"loss {ep.loss_pct:.0f}%  [dim]{where}[/]"
             )
 
         result = {
@@ -174,6 +199,7 @@ class TrafficMode(Mode):
                     "process": ep.process, "proto": ep.proto, "ip": ep.ip, "port": ep.port,
                     "avg_ms": round(ep.avg_ms, 1) if ep.avg_ms is not None else None,
                     "loss_pct": round(ep.loss_pct, 1),
+                    **{k: v for k, v in (lookup.get(ep.ip) or {}).items() if k != "ts"},
                 }
                 for ep in self.endpoints.values()
             ],

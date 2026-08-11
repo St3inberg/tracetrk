@@ -1,4 +1,4 @@
-"""Command-line entry point for netspeed."""
+"""Command-line entry point for TraceTrk."""
 import argparse
 import json
 import socket
@@ -40,10 +40,10 @@ def _run_json(no_save):
 
 def main():
     parser = argparse.ArgumentParser(
-        prog="netspeed",
+        prog="tracetrk",
         description="Live terminal GUI internet speed test.",
         epilog=(
-            "traffic mode: run `netspeed traffic` with no --program and it re-scans your machine's "
+            "traffic mode: run `tracetrk traffic` with no --program and it re-scans your machine's "
             "live active connections at that exact moment, then opens an arrow-key/space checkbox "
             "menu of every process currently connected to something (Discord, Steam, a browser, a "
             "torrent client, ...). Nothing is cached or preset — close and reopen an app between runs "

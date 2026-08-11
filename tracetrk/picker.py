@@ -15,5 +15,6 @@ def pick_programs(programs):
     selected = questionary.checkbox(
         "Which program(s) do you want to watch?",
         choices=programs,
+        instruction="(arrows to move, space to select, enter to confirm)",
     ).ask()
     return selected or []

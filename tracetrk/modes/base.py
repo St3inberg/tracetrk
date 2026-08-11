@@ -1,4 +1,4 @@
-"""Abstract base for netspeed's run modes (surfing / gaming).
+"""Abstract base for TraceTrk's run modes (surfing / gaming / traffic).
 
 Each mode owns its own live state, knows how to render itself as a Rich
 renderable, and how to run to completion and report a result — replacing a
@@ -25,7 +25,7 @@ class Mode(ABC):
 
     def header(self):
         return Panel(
-            Align.center(Text("NETSPEED", style="bold white") + Text(f"  {self.subtitle}", style="dim")),
+            Align.center(Text("TRACETRK", style="bold white") + Text(f"  {self.subtitle}", style="dim")),
             border_style="grey30",
         )
 

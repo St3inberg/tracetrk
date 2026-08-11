@@ -7,7 +7,7 @@ from rich.text import Text
 
 from .display import sparkline
 
-HISTORY_FILE = Path.home() / ".local" / "share" / "netspeed-tui" / "history.json"
+HISTORY_FILE = Path.home() / ".local" / "share" / "tracetrk" / "history.json"
 HISTORY_LIMIT = 100
 
 
@@ -42,14 +42,14 @@ def conn_label(h):
 def show_history(console):
     history = load_history()
     if not history:
-        console.print("[dim]No saved results yet. Run `netspeed` first.[/]")
+        console.print("[dim]No saved results yet. Run `tracetrk` first.[/]")
         return
 
     surfing = [h for h in history if h.get("mode", "surfing") == "surfing"]
     gaming = [h for h in history if h.get("mode") == "gaming"]
 
     if surfing:
-        table = Table(title="netspeed history — surfing", border_style="grey30")
+        table = Table(title="tracetrk history — surfing", border_style="grey30")
         table.add_column("when")
         table.add_column("ping (ms)", justify="right")
         table.add_column("down (Mbps)", justify="right", style="green")
@@ -67,7 +67,7 @@ def show_history(console):
                       + Text(f"  (min {min(downs):.1f} / max {max(downs):.1f} Mbps)", style="dim"))
 
     if gaming:
-        table = Table(title="netspeed history — gaming", border_style="grey30")
+        table = Table(title="tracetrk history — gaming", border_style="grey30")
         table.add_column("when")
         table.add_column("target")
         table.add_column("avg ping (ms)", justify="right")
