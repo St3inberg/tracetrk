@@ -39,11 +39,23 @@ def _run_json(no_save):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="netspeed", description="Live terminal GUI internet speed test.")
-    parser.add_argument("mode", nargs="?", choices=["surfing", "gaming", "traffic"], default="surfing",
+    parser = argparse.ArgumentParser(
+        prog="netspeed",
+        description="Live terminal GUI internet speed test.",
+        epilog=(
+            "traffic mode: run `netspeed traffic` with no --program and it re-scans your machine's "
+            "live active connections at that exact moment, then opens an arrow-key/space checkbox "
+            "menu of every process currently connected to something (Discord, Steam, a browser, a "
+            "torrent client, ...). Nothing is cached or preset — close and reopen an app between runs "
+            "and the menu reflects that. Selected programs are then probed on an interval and shown "
+            "with live latency and packet loss."
+        ),
+    )
+    parser.add_argument("mode", nargs="?", choices=["surfing", "gaming", "traffic", "help"], default="surfing",
                         help="surfing = one-off download/upload/ping test (default). "
                              "gaming = continuous ping/jitter/packet-loss monitor. "
-                             "traffic = live delay/loss for your chosen programs' real connections.")
+                             "traffic = live delay/loss for your chosen programs' real connections "
+                             "(see below). help = show this message.")
     parser.add_argument("--history", action="store_true", help="show saved results instead of running a test")
     parser.add_argument("--no-save", action="store_true", help="don't save this run to history")
     parser.add_argument("--json", action="store_true", help="surfing mode: print raw JSON instead of the GUI")
@@ -56,6 +68,10 @@ def main():
     parser.add_argument("--list-programs", action="store_true",
                         help="traffic mode: list processes with active connections, then exit")
     args = parser.parse_args()
+
+    if args.mode == "help":
+        parser.print_help()
+        return
 
     if args.history:
         show_history(console)
