@@ -1,5 +1,6 @@
 """Enumerate this user's active network connections and the process each
 belongs to, by reading /proc directly — no root and no packet capture needed."""
+import ipaddress
 import os
 import socket
 from dataclasses import dataclass
@@ -49,7 +50,9 @@ def _read_proc_net(proto, family):
         if proto == "tcp" and state != _TCP_ESTABLISHED:
             continue
         remote_ip, remote_port = _parse_addr(remote, family)
-        if remote_port == 0 or remote_ip in ("0.0.0.0", "::"):
+        if remote_port == 0 or ipaddress.ip_address(remote_ip).is_loopback:
+            # Loopback is local IPC, not network traffic — and a fresh probe
+            # would hit the ephemeral peer port, not a real listener anyway.
             continue
         rows.append((inode, remote_ip, remote_port, proto))
     return rows
