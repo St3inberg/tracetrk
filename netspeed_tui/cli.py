@@ -1,0 +1,78 @@
+"""Command-line entry point for netspeed."""
+import argparse
+import json
+import socket
+import sys
+from datetime import datetime
+
+import speedtest
+from rich.console import Console
+
+from . import patch
+from .connection import detect_connection
+from .history import save_history, show_history
+from .modes import GamingMode, SurfingMode
+
+patch.install()
+
+console = Console()
+
+
+def _run_json(no_save):
+    st = speedtest.Speedtest()
+    st.get_best_server()
+    st.download()
+    st.upload()
+    conn = detect_connection()
+    result = {
+        "mode": "surfing",
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "ping_ms": round(st.results.ping, 1),
+        "download_mbps": round(st.results.download / 1_000_000, 2),
+        "upload_mbps": round(st.results.upload / 1_000_000, 2),
+        "server": f"{st.results.server.get('sponsor', '?')} — {st.results.server.get('name', '?')}",
+        **conn.history_fields(),
+    }
+    if not no_save:
+        save_history(result)
+    print(json.dumps(result, indent=2))
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="netspeed", description="Live terminal GUI internet speed test.")
+    parser.add_argument("mode", nargs="?", choices=["surfing", "gaming"], default="surfing",
+                        help="surfing = one-off download/upload/ping test (default). "
+                             "gaming = continuous ping/jitter/packet-loss monitor.")
+    parser.add_argument("--history", action="store_true", help="show saved results instead of running a test")
+    parser.add_argument("--no-save", action="store_true", help="don't save this run to history")
+    parser.add_argument("--json", action="store_true", help="surfing mode: print raw JSON instead of the GUI")
+    parser.add_argument("--target", default="1.1.1.1", help="gaming mode: host to probe (default 1.1.1.1)")
+    parser.add_argument("--port", type=int, default=443, help="gaming mode: TCP port to probe (default 443)")
+    parser.add_argument("--interval", type=float, default=1.0, help="gaming mode: seconds between probes")
+    args = parser.parse_args()
+
+    if args.history:
+        show_history(console)
+        return
+
+    if args.mode == "gaming":
+        try:
+            GamingMode(console, target=args.target, port=args.port, interval=args.interval,
+                       save=not args.no_save).run()
+        except socket.gaierror as e:
+            console.print(f"[red]could not resolve target:[/] {e}")
+            sys.exit(1)
+        return
+
+    if args.json:
+        _run_json(args.no_save)
+        return
+
+    try:
+        SurfingMode(console, save=not args.no_save).run()
+    except KeyboardInterrupt:
+        console.print("\n[dim]cancelled[/]")
+        sys.exit(1)
+    except speedtest.SpeedtestException as e:
+        console.print(f"[red]speedtest error:[/] {e}")
+        sys.exit(1)
