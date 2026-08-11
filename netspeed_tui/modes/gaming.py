@@ -1,6 +1,5 @@
 """Gaming mode: continuous latency / jitter / packet-loss monitor."""
 import collections
-import socket
 import statistics
 import time
 from datetime import datetime
@@ -13,27 +12,8 @@ from rich.table import Table
 from rich.text import Text
 
 from ..display import sparkline
+from ..probe import ping_rating, tcp_ping
 from .base import Mode
-
-
-def tcp_ping(host, port, timeout=1.0):
-    start = time.perf_counter()
-    try:
-        with socket.create_connection((host, port), timeout=timeout):
-            pass
-        return True, (time.perf_counter() - start) * 1000
-    except OSError:
-        return False, None
-
-
-def ping_rating(ms):
-    if ms <= 30:
-        return "Great", "green"
-    if ms <= 60:
-        return "Good", "green"
-    if ms <= 100:
-        return "Playable", "yellow"
-    return "Laggy", "red"
 
 
 class GamingMode(Mode):

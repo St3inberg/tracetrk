@@ -8,10 +8,10 @@ from datetime import datetime
 import speedtest
 from rich.console import Console
 
-from . import patch
+from . import patch, procnet
 from .connection import detect_connection
 from .history import save_history, show_history
-from .modes import GamingMode, SurfingMode
+from .modes import GamingMode, SurfingMode, TrafficMode
 
 patch.install()
 
@@ -40,15 +40,20 @@ def _run_json(no_save):
 
 def main():
     parser = argparse.ArgumentParser(prog="netspeed", description="Live terminal GUI internet speed test.")
-    parser.add_argument("mode", nargs="?", choices=["surfing", "gaming"], default="surfing",
+    parser.add_argument("mode", nargs="?", choices=["surfing", "gaming", "traffic"], default="surfing",
                         help="surfing = one-off download/upload/ping test (default). "
-                             "gaming = continuous ping/jitter/packet-loss monitor.")
+                             "gaming = continuous ping/jitter/packet-loss monitor. "
+                             "traffic = live delay/loss for your chosen programs' real connections.")
     parser.add_argument("--history", action="store_true", help="show saved results instead of running a test")
     parser.add_argument("--no-save", action="store_true", help="don't save this run to history")
     parser.add_argument("--json", action="store_true", help="surfing mode: print raw JSON instead of the GUI")
     parser.add_argument("--target", default="1.1.1.1", help="gaming mode: host to probe (default 1.1.1.1)")
     parser.add_argument("--port", type=int, default=443, help="gaming mode: TCP port to probe (default 443)")
     parser.add_argument("--interval", type=float, default=1.0, help="gaming mode: seconds between probes")
+    parser.add_argument("--program", action="append", metavar="NAME",
+                        help="traffic mode: process name to watch, e.g. steam (repeatable, or comma-separated)")
+    parser.add_argument("--list-programs", action="store_true",
+                        help="traffic mode: list processes with active connections, then exit")
     args = parser.parse_args()
 
     if args.history:
@@ -62,6 +67,25 @@ def main():
         except socket.gaierror as e:
             console.print(f"[red]could not resolve target:[/] {e}")
             sys.exit(1)
+        return
+
+    if args.mode == "traffic":
+        if args.list_programs:
+            names = procnet.running_programs()
+            if names:
+                console.print("[bold]processes with active connections:[/]")
+                for name in names:
+                    console.print(f"  {name}")
+            else:
+                console.print("[dim]no active connections found[/]")
+            return
+
+        programs = [name.strip() for group in (args.program or []) for name in group.split(",") if name.strip()]
+        if not programs:
+            console.print("[red]traffic mode needs at least one --program NAME "
+                           "(try --list-programs to see what's active)[/]")
+            sys.exit(1)
+        TrafficMode(console, programs, save=not args.no_save).run()
         return
 
     if args.json:
