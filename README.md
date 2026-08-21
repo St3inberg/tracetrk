@@ -86,3 +86,7 @@ tracetrk help                   # full option list
 Geolocation lookups for `traffic` mode use the free
 [ip-api.com](https://ip-api.com/) batch API and are cached locally to avoid
 repeat lookups.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
