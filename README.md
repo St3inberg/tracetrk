@@ -44,12 +44,19 @@ Installs the `tracetrk` command (and its dependencies) for your user:
 ```bash
 git clone https://github.com/St3inberg/tracetrk.git
 cd tracetrk
-python3 -m pip install --user .
+./install.sh
 tracetrk
 ```
 
-Make sure `~/.local/bin` is on your `PATH`. If pip refuses because your
-Python environment is "externally managed", use
+`install.sh` runs `pip install --user .` and persistently adds
+`~/.local/bin` (where the `tracetrk` command is installed) to your `PATH`
+in `~/.bashrc`, `~/.zshrc` and `~/.profile` — without that, the command is
+gone again in the next terminal. Open a new terminal afterwards and just
+type `tracetrk`; check with `command -v tracetrk` if it isn't found.
+
+Prefer to do it manually? `python3 -m pip install --user .`, then make sure
+`~/.local/bin` is on your `PATH` in your shell's startup file. If pip refuses
+because your Python environment is "externally managed", use
 [`pipx`](https://pipx.pypa.io/) instead — `pipx install .` — or install
 into a virtualenv. Re-run the install command after a major Python upgrade:
 dependencies installed for one Python version aren't visible to another.
