@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tracetrk"
+version = "0.1.0"
+description = "Live terminal GUI for internet speed and connection monitoring"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "rich",
+    "speedtest-cli",
+    "questionary",
+]
+
+[project.scripts]
+tracetrk = "tracetrk.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tracetrk*"]

@@ -1,4 +1,7 @@
 __pycache__/
 *.pyc
+build/
+dist/
+*.egg-info/
 history.json
 lookup_cache.json

@@ -69,7 +69,10 @@ class SurfingMode(Mode):
         result_box = {}
 
         def worker():
-            result_box["value"] = fn()
+            try:
+                result_box["value"] = fn()
+            except BaseException as e:  # surfaced in the main thread below
+                result_box["error"] = e
 
         t = threading.Thread(target=worker, daemon=True)
         t.start()
@@ -89,6 +92,8 @@ class SurfingMode(Mode):
             yield
         t.join()
         setattr(self, f"{key}_active", False)
+        if "error" in result_box:
+            raise result_box["error"]
         setattr(self, f"{key}_final", result_box["value"] / 1_000_000)
 
     def run(self):

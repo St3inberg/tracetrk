@@ -39,25 +39,20 @@ are running, rather than a synthetic ping to some arbitrary target.
 
 ## Installation
 
-Clone the repo and install its dependencies:
+Installs the `tracetrk` command (and its dependencies) for your user:
 
 ```bash
-git clone https://github.com/St3inberg/tracetrk.git ~/.local/share/tracetrk
-pip install -r ~/.local/share/tracetrk/requirements.txt
+git clone https://github.com/St3inberg/tracetrk.git
+cd tracetrk
+python3 -m pip install --user .
+tracetrk
 ```
 
-Then add a launcher on your `PATH`, e.g. `~/.local/bin/tracetrk`:
-
-```bash
-#!/usr/bin/env bash
-exec env PYTHONPATH="$HOME/.local/share/tracetrk:$PYTHONPATH" python3 -m tracetrk "$@"
-```
-
-```bash
-chmod +x ~/.local/bin/tracetrk
-```
-
-Make sure `~/.local/bin` is on your `PATH`.
+Make sure `~/.local/bin` is on your `PATH`. If pip refuses because your
+Python environment is "externally managed", use
+[`pipx`](https://pipx.pypa.io/) instead — `pipx install .` — or install
+into a virtualenv. Re-run the install command after a major Python upgrade:
+dependencies installed for one Python version aren't visible to another.
 
 ## Usage
 

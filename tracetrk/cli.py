@@ -111,7 +111,14 @@ def main():
         return
 
     if args.json:
-        _run_json(args.no_save)
+        try:
+            _run_json(args.no_save)
+        except KeyboardInterrupt:
+            console.print("\n[dim]cancelled[/]")
+            sys.exit(1)
+        except speedtest.SpeedtestException as e:
+            console.print(f"[red]speedtest error:[/] {e}")
+            sys.exit(1)
         return
 
     try:
